@@ -1,0 +1,4 @@
+auth:
+  token-secret: ${TOKEN_SECRET}
+  header: Authorization
+  bearer-prefix: "Bearer "
