@@ -13,6 +13,7 @@ import io.netty.handler.logging.LogLevel;
 import io.netty.handler.logging.LoggingHandler;
 
 import org.example.config.AppConfig;
+import org.example.db.Database;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -51,12 +52,15 @@ public class Server {
             // cleans the thread and shutdown every thing
             bossGroup.shutdownGracefully();
             workerGroup.shutdownGracefully();
+            Database.close();
         }
     }
 
     public static void main(String[] args) throws InterruptedException {
         // Load & validate config up front so a missing/weak secret fails fast at startup.
         AppConfig.get();
+        // Build the DB pool up front too; a bad connection fails fast here rather than on first request.
+        Database.init();
         int port = args.length > 0 ? Integer.parseInt(args[0]) : 8080;
         new Server(port).start();
     }

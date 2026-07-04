@@ -2,11 +2,13 @@ package org.example.routes;
 
 import org.example.router.BaseRoute;
 import org.example.router.RequestRoutingResponse;
+import org.example.service.UserService;
 
-import java.util.List;
 import java.util.Map;
 
 public class UsersRoute extends BaseRoute {
+
+    private final UserService userService = new UserService();
 
     @Override
     public boolean isAuthNeeded() {
@@ -18,13 +20,8 @@ public class UsersRoute extends BaseRoute {
         if (!"GET".equalsIgnoreCase(method)) {
             return RequestRoutingResponse.methodNotAllowed(method);
         }
-
-        List<Map<String, Object>> users = List.of(
-                Map.of("id", 1, "name", "Alice"),
-                Map.of("id", 2, "name", "Bob"));
-
         return RequestRoutingResponse.success(Map.of(
                 "requestedBy", getAuthInfo().getName(),
-                "users", users));
+                "users", userService.listUsers()));
     }
 }

@@ -16,27 +16,34 @@ public class AppConfig {
     private static final String CONFIG_FILE = "application.yaml";
     private static final Pattern PLACEHOLDER = Pattern.compile("\\$\\{([^:}]+)(?::([^}]*))?}");
 
-    /** Fallback secret used when TOKEN_SECRET is not provided. Must be >= 32 chars for HS256. */
-    private static final String DEFAULT_TOKEN_SECRET = "very_strong_secret_change_me_in_production_32b";
-
     private static final AppConfig INSTANCE = new AppConfig();
 
     private final String tokenSecret;
     private final String authHeader;
     private final String bearerPrefix;
+    private final DbSettings db;
 
     private AppConfig() {
-        Map<String, Object> auth = section(load(), "auth");
+        Map<String, Object> root = load();
+
+        Map<String, Object> auth = section(root, "auth");
         this.authHeader = resolve(str(auth, "header", "Authorization"));
         this.bearerPrefix = resolve(str(auth, "bearer-prefix", "Bearer "));
 
-        String secret = resolve(str(auth, "token-secret"));
-        if (secret == null || secret.isBlank()) {
-            LOG.warn("TOKEN_SECRET not set; using the built-in default secret. "
+        this.tokenSecret = resolve(str(auth, "token-secret"));
+        if (System.getenv("TOKEN_SECRET") == null && System.getProperty("TOKEN_SECRET") == null) {
+            LOG.warn("TOKEN_SECRET not set; using the built-in default secret from application.yaml. "
                     + "Set the TOKEN_SECRET env var (>= 32 chars) for production.");
-            secret = DEFAULT_TOKEN_SECRET;
         }
-        this.tokenSecret = secret;
+
+        Map<String, Object> dbSection = section(root, "db");
+        Map<String, Object> pool = optSection(dbSection, "pool");
+        this.db = new DbSettings(
+                resolve(str(dbSection, "url")),
+                resolve(str(dbSection, "username")),
+                resolve(str(dbSection, "password")),
+                intVal(pool, "max-size", 10),
+                intVal(pool, "min-idle", 2));
     }
 
     public static AppConfig get() {
@@ -53,6 +60,10 @@ public class AppConfig {
 
     public String getBearerPrefix() {
         return bearerPrefix;
+    }
+
+    public DbSettings getDb() {
+        return db;
     }
 
     private static Map<String, Object> load() {
@@ -73,6 +84,24 @@ public class AppConfig {
             throw new IllegalStateException("Missing or invalid '" + key + "' section in " + CONFIG_FILE);
         }
         return (Map<String, Object>) value;
+    }
+
+    private static Map<String, Object> optSection(Map<String, Object> root, String key) {
+        Object value = root.get(key);
+        return value instanceof Map ? (Map<String, Object>) value : Map.of();
+    }
+
+    private static int intVal(Map<String, Object> map, String key, int defaultValue) {
+        String raw = resolve(str(map, key));
+        if (raw == null || raw.isBlank()) {
+            return defaultValue;
+        }
+        try {
+            return Integer.parseInt(raw.trim());
+        } catch (NumberFormatException e) {
+            LOG.warn("Invalid integer for '{}' ({}); using default {}", key, raw, defaultValue);
+            return defaultValue;
+        }
     }
 
     private static String str(Map<String, Object> map, String key) {

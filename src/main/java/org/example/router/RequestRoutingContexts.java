@@ -1,6 +1,8 @@
 package org.example.router;
 
 import org.example.routes.HealthRoute;
+import org.example.routes.LoginRoute;
+import org.example.routes.RegisterRoute;
 import org.example.routes.UnknownRoute;
 import org.example.routes.UsersRoute;
 
@@ -18,6 +20,8 @@ public class RequestRoutingContexts {
     static {
         routesMap.put("health", HealthRoute.class.getConstructors()[0]);
         routesMap.put("users", UsersRoute.class.getConstructors()[0]);
+        routesMap.put("register", RegisterRoute.class.getConstructors()[0]);
+        routesMap.put("login", LoginRoute.class.getConstructors()[0]);
     }
 
     public static RequestRoute get(String path) {

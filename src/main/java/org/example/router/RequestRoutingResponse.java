@@ -36,6 +36,22 @@ public class RequestRoutingResponse {
         return new RequestRoutingResponse(405, Map.of("error", "method not allowed", "method", method));
     }
 
+    public static RequestRoutingResponse created(Object body) {
+        return new RequestRoutingResponse(201, body);
+    }
+
+    public static RequestRoutingResponse badRequest(String message) {
+        return new RequestRoutingResponse(400, Map.of("error", message));
+    }
+
+    public static RequestRoutingResponse unauthorized(String message) {
+        return new RequestRoutingResponse(401, Map.of("error", message));
+    }
+
+    public static RequestRoutingResponse conflict(String message) {
+        return new RequestRoutingResponse(409, Map.of("error", message));
+    }
+
     public int getStatus() {
         return status;
     }
